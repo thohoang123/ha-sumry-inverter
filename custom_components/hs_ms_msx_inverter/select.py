@@ -65,6 +65,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             )
         )
 
+    entities.append(InverterVoltageSelect(coordinator, entry))
+
     async_add_entities(entities)
 
 
