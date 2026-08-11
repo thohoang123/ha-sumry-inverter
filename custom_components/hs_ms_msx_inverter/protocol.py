@@ -166,7 +166,7 @@ def parse_qpiri(body: bytes) -> dict:
 
     result = {}
     try:
-        result["output_rating_voltage"] = float(parts[2])  
+        result["output_rating_voltage"] = float(parts[2])    # DDD.D: AC output rating voltage (220/230/240)
         result["battery_type_code"] = parts[12]              # O: 0 AGM,1 Flooded,2 User
         result["current_max_ac_charging_current"] = int(parts[13])   # PP
         result["current_max_charging_current"] = int(parts[14])      # Q0
@@ -214,3 +214,4 @@ def parse_qflag(body: bytes) -> dict:
             result[f"flag_{letter}"] = False
 
     return result
+
