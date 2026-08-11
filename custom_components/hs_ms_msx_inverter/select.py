@@ -123,6 +123,58 @@ class InverterCurrentSelect(CoordinatorEntity, SelectEntity):
 
 
 # key trong coordinator.data (từ QPIRI) tương ứng với mỗi select
+class InverterVoltageSelect(CoordinatorEntity, SelectEntity):
+    """
+    Select điện áp định mức đầu ra (lệnh V<nnn>, đọc lại từ QPIRI field
+    "AC output rating voltage" - output_rating_voltage). Chỉ áp dụng cho
+    model HV: 220V/230V/240V. Model LV dùng 110/120/127V - CHƯA hỗ trợ,
+    báo lại nếu bạn dùng model LV để tôi thêm option tương ứng.
+
+    Lưu ý: đây là điện áp ĐỊNH MỨC (rating) của inverter, không phải điện
+    áp lưới đang đo (đó là QPIGS). Một số model yêu cầu tắt/bật lại
+    inverter hoặc ngắt tải để lệnh có hiệu lực - nếu bị NAK liên tục dù
+    đúng cú pháp, khả năng cao model không hỗ trợ đổi qua phần mềm.
+    """
+
+    _VALUES = [220, 230, 240]
+
+    def __init__(self, coordinator, entry):
+        super().__init__(coordinator)
+        self._entry = entry
+        self._attr_name = "Sumry Inverter Output Rating Voltage"
+        self._attr_unique_id = f"{entry.entry_id}_select_output_rating_voltage"
+        self._attr_options = [f"{v}V" for v in self._VALUES]
+        self._optimistic_override: str | None = None
+
+    @property
+    def current_option(self):
+        voltage = self.coordinator.data.get("output_rating_voltage")
+        if voltage is not None:
+            nearest = min(self._VALUES, key=lambda v: abs(v - voltage))
+            if abs(nearest - voltage) <= 2:
+                self._optimistic_override = None
+                return f"{nearest}V"
+        return self._optimistic_override
+
+    async def async_select_option(self, option: str) -> None:
+        try:
+            value = int(option.rstrip("V"))
+        except ValueError:
+            return
+        if value not in self._VALUES:
+            return
+        ok = await self.coordinator.client.send_set_command(f"V{value:03d}")
+        if ok:
+            self._optimistic_override = option
+            self.async_write_ha_state()
+            await self.coordinator.async_request_refresh()
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return DeviceInfo(identifiers={(DOMAIN, self._entry.entry_id)})
+
+
+# key trong coordinator.data (từ QPIRI) tương ứng với mỗi select
 SELECT_DATA_KEY = {
     "output_source_priority": "output_source_priority_code",
     "charger_source_priority": "charger_source_priority_code",
