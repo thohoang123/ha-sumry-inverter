@@ -14,7 +14,7 @@ SELECT_DEFS = {
     "output_source_priority": (
         "Output Source Priority",
         "POP",
-        {"Utility First": "00", "Solar First": "01", "SBU Priority": "02"},
+        {"SUB": "00", "SBU": "01", "Solar First": "02"},
     ),
     "charger_source_priority": (
         "Charger Source Priority",
@@ -122,7 +122,6 @@ class InverterCurrentSelect(CoordinatorEntity, SelectEntity):
         return DeviceInfo(identifiers={(DOMAIN, self._entry.entry_id)})
 
 
-# key trong coordinator.data (từ QPIRI) tương ứng với mỗi select
 class InverterVoltageSelect(CoordinatorEntity, SelectEntity):
     """
     Select điện áp định mức đầu ra (lệnh V<nnn>, đọc lại từ QPIRI field
@@ -150,6 +149,8 @@ class InverterVoltageSelect(CoordinatorEntity, SelectEntity):
     def current_option(self):
         voltage = self.coordinator.data.get("output_rating_voltage")
         if voltage is not None:
+            # QPIRI trả về vd "230.0" - so khớp với giá trị gần nhất trong
+            # dung sai nhỏ để tránh lệch do làm tròn thập phân.
             nearest = min(self._VALUES, key=lambda v: abs(v - voltage))
             if abs(nearest - voltage) <= 2:
                 self._optimistic_override = None
@@ -231,3 +232,4 @@ class InverterSelect(CoordinatorEntity, SelectEntity):
     @property
     def device_info(self) -> DeviceInfo:
         return DeviceInfo(identifiers={(DOMAIN, self._entry.entry_id)})
+
